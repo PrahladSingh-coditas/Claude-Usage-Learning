@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TA
+  GUARD
+}
+
+enum VisitStatus {
+  SCHEDULED
+  CHECKED_IN
+  CHECKED_OUT
+  REJECTED
+  CANCELLED
+}
+
+enum AlertChannel {
+  SMS
+  WHATSAPP
+  INAPP
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  phone        String? // used for overdue alerts (guards)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  booked      Visit[] @relation("BookedBy")
+  checkedIn   Visit[] @relation("CheckedInBy")
+  checkedOut  Visit[] @relation("CheckedOutBy")
+}
+
+model Visit {
+  id               Int         @id @default(autoincrement())
+  visitorName      String
+  visitorMobile    String
+  aadharLast4      String      @db.VarChar(4)
+  photoPath        String
+  resumePath       String
+  interviewerName  String
+  interviewerPhone String
+  expectedCheckIn  DateTime
+  expectedCheckOut DateTime // planned value entered by TA
+  durationHours    Decimal     @db.Decimal(5, 2)
+  status           VisitStatus @default(SCHEDULED)
+
+  bookedById Int
+  bookedBy   User @relation("BookedBy", fields: [bookedById], references: [id])
+
+  actualCheckIn         DateTime?
+  expectedCheckOutFinal DateTime? // actualCheckIn + durationHours
+  actualCheckOut        DateTime?
+  checkedInById         Int?
+  checkedInBy           User?     @relation("CheckedInBy", fields: [checkedInById], references: [id])
+  checkedOutById        Int?
+  checkedOutBy          User?     @relation("CheckedOutBy", fields: [checkedOutById], references: [id])
+  rejectReason          String?
+
+  overdueAlertCount Int       @default(0)
+  lastAlertAt       DateTime?
+
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  alerts    AlertLog[]
+
+  @@index([status])
+  @@index([expectedCheckIn])
+  @@index([expectedCheckOutFinal])
+}
+
+model AlertLog {
+  id      Int          @id @default(autoincrement())
+  visitId Int
+  visit   Visit        @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  channel AlertChannel
+  toPhone String?
+  status  String // SENT | FAILED | MOCK
+  error   String?
+  sentAt  DateTime     @default(now())
+
+  @@index([visitId])
+}
