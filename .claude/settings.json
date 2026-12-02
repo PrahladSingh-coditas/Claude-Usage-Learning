@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash scripts/*)",
+      "Bash(./scripts/*)"
+    ],
+    "deny": [
+      "Read(./**/node_modules/**)",
+      "Read(./**/.venv/**)",
+      "Read(./**/venv/**)",
+      "Read(./**/dist/**)",
+      "Read(./**/build/**)",
+      "Read(./**/__pycache__/**)",
+      "Read(./**/.next/**)",
+      "Read(./**/coverage/**)",
+      "Read(./**/package-lock.json)",
+      "Read(./**/pnpm-lock.yaml)",
+      "Read(./**/yarn.lock)",
+      "Read(./**/poetry.lock)",
+      "Read(./**/uv.lock)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*.local)"
+    ]
+  }
+}
